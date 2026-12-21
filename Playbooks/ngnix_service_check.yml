@@ -1,23 +1,12 @@
 ---
-- name: Check service status on Linux servers
-  hosts: linux_servers
-  become: true
-  vars:
-    target_service: "nginx.service"
+- name: Verify host connectivity and facts
+  hosts: all
+  gather_facts: true
 
   tasks:
-    - name: Gather service facts
-      ansible.builtin.service_facts:
+    - name: Ping managed nodes
+      ansible.builtin.ping:
 
-    - name: Display service status if installed
+    - name: Show resolved hostname and SSH user
       ansible.builtin.debug:
-        msg: >
-          Service {{ target_service }} is currently
-          {{ ansible_facts.services[target_service].state }}
-          (Status: {{ ansible_facts.services[target_service].status }})
-      when: target_service in ansible_facts.services
-
-    - name: Notify if service is not found
-      ansible.builtin.debug:
-        msg: "Service {{ target_service }} is not installed on {{ inventory_hostname }}."
-      when: target_service not in ansible_facts.services
+        msg: "Connected to {{ ansible_hostname | default(inventory_hostname) }} as {{ ansible_user | default(ansible_ssh_user) | default('default') }}"
