@@ -1,0 +1,23 @@
+---
+- name: Check service status on Linux servers
+  hosts: linux_servers
+  become: true
+  vars:
+    target_service: "nginx.service"
+
+  tasks:
+    - name: Gather service facts
+      ansible.builtin.service_facts:
+
+    - name: Display service status if installed
+      ansible.builtin.debug:
+        msg: >
+          Service {{ target_service }} is currently
+          {{ ansible_facts.services[target_service].state }}
+          (Status: {{ ansible_facts.services[target_service].status }})
+      when: target_service in ansible_facts.services
+
+    - name: Notify if service is not found
+      ansible.builtin.debug:
+        msg: "Service {{ target_service }} is not installed on {{ inventory_hostname }}."
+      when: target_service not in ansible_facts.services
