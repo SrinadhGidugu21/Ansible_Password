@@ -1,7 +1,7 @@
 ---
 - name: Verify host connectivity and facts
   hosts: all
-  gather_facts: true
+  gather_facts: false
 
   tasks:
     - name: Ping managed nodes
