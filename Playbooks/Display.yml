@@ -1,6 +1,6 @@
 ---
 - name: Connect to Linux servers
-  hosts: AWS_Servers
+  hosts: all
   gather_facts: false
 
   tasks:
