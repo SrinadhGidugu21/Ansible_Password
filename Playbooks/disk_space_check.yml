@@ -1,6 +1,6 @@
 ---
 - name: Linux Disk Space Validation
-  hosts: AWS_Servers
+  hosts: all
   gather_facts: false
 
   tasks:
