@@ -1,0 +1,21 @@
+---
+- name: Linux Disk Space Validation
+  hosts: AWS_Servers
+  gather_facts: false
+
+  tasks:
+    - name: Check root filesystem usage
+      ansible.builtin.command: df -P /
+      register: disk_output
+      changed_when: false
+
+    - name: Display disk usage
+      ansible.builtin.debug:
+        var: disk_output.stdout_lines
+
+    - name: Validate disk usage is below 85 percent
+      ansible.builtin.assert:
+        that:
+          - disk_output.stdout_lines[1].split()[4] | regex_replace('%', '') | int < 85
+        fail_msg: "Disk usage is 85% or higher. Further monitoring will not run."
+        success_msg: "Disk usage is within the acceptable limit."
