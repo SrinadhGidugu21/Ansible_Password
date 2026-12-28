@@ -1,0 +1,9 @@
+---
+- name: Connect to Linux servers
+  hosts: AWS_Servers
+  gather_facts: false
+
+  tasks:
+    - name: Display selected environment
+      ansible.builtin.debug:
+        msg: "Selected environment is {{ environment }}"
