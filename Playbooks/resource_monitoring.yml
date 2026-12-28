@@ -1,6 +1,6 @@
 ---
 - name: Linux Resource Monitoring
-  hosts: AWS_Servers
+  hosts: all
   gather_facts: false
 
   tasks:
