@@ -1,6 +1,6 @@
 
 ---
-- name: Retrieve Workflow Execution Details
+- name: Retrieve Actual Workflow Failure
   hosts: localhost
   connection: local
   gather_facts: false
@@ -9,24 +9,46 @@
     aap_url: "https://sandbox-aap-gidugusatya-hanumasr-dev.apps.rm2.thpm.p1.openshiftapps.com"
 
   tasks:
-    - name: Get workflow nodes from AAP
+    - name: Retrieve workflow nodes
       ansible.builtin.uri:
         url: "{{ aap_url }}/api/controller/v2/workflow_jobs/{{ awx_workflow_job_id }}/workflow_nodes/"
         method: GET
         headers:
           Authorization: "Bearer {{ lookup('ansible.builtin.env', 'AAP_API_TOKEN') }}"
-          Content-Type: "application/json"
         return_content: true
         status_code: 200
       register: workflow_nodes
       no_log: true
 
-    - name: Display workflow node details
+    - name: Identify failed job ID
+      ansible.builtin.set_fact:
+        failed_job_id: >-
+          {{ workflow_nodes.json.results
+          | selectattr('summary_fields.job.failed', 'defined')
+          | selectattr('summary_fields.job.failed', 'equalto', true)
+          | map(attribute='summary_fields.job.id')
+          | first }}
+
+    - name: Retrieve failed job events
+      ansible.builtin.uri:
+        url: "{{ aap_url }}/api/controller/v2/jobs/{{ failed_job_id }}/job_events/"
+        method: GET
+        headers:
+          Authorization: "Bearer {{ lookup('ansible.builtin.env', 'AAP_API_TOKEN') }}"
+        return_content: true
+        status_code: 200
+      register: failure_events
+      no_log: true
+
+    - name: Display actual failure events
       ansible.builtin.debug:
         msg:
-          - "Node: {{ item.identifier | default('Unknown') }}"
-          - "Job ID: {{ item.job | default('Not available') }}"
-          - "Job Status: {{ item.summary_fields.job.status | default('Not available') }}"
-          - "Job Template: {{ item.summary_fields.unified_job_template.name | default('Not available') }}"
-      loop: "{{ workflow_nodes.json.results }}"
+          - "Failed Job ID: {{ failed_job_id }}"
+          - "Event: {{ item.event | default('Unknown') }}"
+          - "Host: {{ item.event_data.host | default('Unknown') }}"
+          - "Task: {{ item.event_data.task | default('Unknown') }}"
+          - "Failure Details: {{ item.event_data.res.msg | default(item.stdout | default('No message available')) }}"
+      loop: "{{ failure_events.json.results }}"
+      when: item.failed | default(false) or item.event in ['runner_on_failed', 'runner_on_unreachable']
+
 
