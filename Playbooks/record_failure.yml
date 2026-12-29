@@ -1,26 +1,23 @@
-
 ---
 - name: Record AAP Workflow Failure
   hosts: localhost
   gather_facts: true
 
   vars:
-    failure_log: /tmp/aap_failure_log.txt
-    failed_job: "Connectivity Check"
-    failure_reason: "SSH connectivity check failed"
+    github_repo: "SrinadhGidugu21/Ansible_Password"
+    log_file: "failure_logs/failure_log.txt"
 
   tasks:
-    - name: Record failure details
-      ansible.builtin.lineinfile:
-        path: "{{ failure_log }}"
-        create: true
-        line: >-
+    - name: Capture failure details
+      ansible.builtin.set_fact:
+        failure_record: >-
           {{ ansible_date_time.iso8601 }}
-          | Job: {{ failed_job }}
-          | Status: FAILED
-          | Reason: {{ failure_reason }}
-        mode: '0644'
+          | Linux_Server_Monitoring
+          | Connectivity_Check
+          | AWS_Server01
+          | FAILED
+          | SSH connection failed
 
     - name: Display failure record
       ansible.builtin.debug:
-        msg: "Failure recorded in {{ failure_log }}"
+        msg: "{{ failure_record }}"
