@@ -7,6 +7,10 @@
 
   vars:
     aap_url: "https://sandbox-aap-gidugusatya-hanumasr-dev.apps.rm2.thpm.p1.openshiftapps.com"
+    github_repo: "SrinadhGidugu21/Ansible_Password"
+    github_branch: "main"
+    github_file: "failure_logs/failure_log.txt"
+    github_api_url: "https://api.github.com/repos/{{ github_repo }}/contents/{{ github_file }}"
 
   tasks:
     - name: Retrieve workflow nodes
