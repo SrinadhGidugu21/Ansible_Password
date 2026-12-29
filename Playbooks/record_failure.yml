@@ -1,6 +1,6 @@
 
 ---
-- name: Retrieve Actual Workflow Failure and Prepare GitHub Log
+- name: Retrieve Actual Workflow Failure and Update GitHub Log
   hosts: localhost
   connection: local
   gather_facts: false
@@ -27,7 +27,7 @@
       register: workflow_nodes
       no_log: true
 
-    # STEP 2: Identify the failed job
+    # STEP 2: Identify the failed job ID
     - name: Identify failed job ID
       ansible.builtin.set_fact:
         failed_job_id: >-
@@ -37,7 +37,7 @@
           | map(attribute='summary_fields.job.id')
           | first }}
 
-    # STEP 3: Retrieve events of the failed job
+    # STEP 3: Retrieve failed job events
     - name: Retrieve failed job events
       ansible.builtin.uri:
         url: "{{ aap_url }}/api/controller/v2/jobs/{{ failed_job_id }}/job_events/"
@@ -56,7 +56,7 @@
         failed_event: "{{ failure_events.json.results | selectattr('event', 'in', ['runner_on_failed', 'runner_on_unreachable']) | first }}"
         failure_timestamp: "{{ now(utc=true, fmt='%Y-%m-%d %H:%M:%S') }}"
 
-    # STEP 5: Display actual failure details
+    # STEP 5: Display failure details
     - name: Display actual failure details
       ansible.builtin.debug:
         msg:
@@ -66,7 +66,7 @@
           - "Task: {{ failed_event.event_data.task | default('Unknown') }}"
           - "Failure Reason: {{ failed_event.event_data.res.msg | default('Error message not available') }}"
 
-    # STEP 6: Build the failure log record
+    # STEP 6: Build failure log record
     - name: Build failure log record
       ansible.builtin.set_fact:
         failure_record: >-
@@ -91,13 +91,13 @@
       register: github_log
       no_log: true
 
-    # STEP 8: Append the new record to existing content
+    # STEP 8: Append new failure record
     - name: Append failure record to existing log
       ansible.builtin.set_fact:
         updated_log_content: "{{ (github_log.json.content | b64decode | trim) ~ '\n' ~ (failure_record | trim) ~ '\n' }}"
 
-
-        - name: Upload updated failure log to GitHub
+    # STEP 9: Upload updated log to GitHub
+    - name: Upload updated failure log to GitHub
       ansible.builtin.uri:
         url: "{{ github_api_url }}"
         method: PUT
@@ -116,7 +116,7 @@
       register: github_update
       no_log: true
 
+    # STEP 10: Confirm GitHub update
     - name: Confirm GitHub log update
       ansible.builtin.debug:
         msg: "Failure log successfully updated in GitHub."
-
