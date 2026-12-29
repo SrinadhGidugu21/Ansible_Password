@@ -1,15 +1,32 @@
+
 ---
-- name: Check AAP Workflow Information
+- name: Retrieve Workflow Execution Details
   hosts: localhost
   connection: local
   gather_facts: false
 
+  vars:
+    aap_url: "https://sandbox-aap-gidugusatya-hanumasr-dev.apps.rm2.thpm.p1.openshiftapps.com"
+
   tasks:
-    - name: Display AAP execution information
+    - name: Get workflow nodes from AAP
+      ansible.builtin.uri:
+        url: "{{ aap_url }}/api/controller/v2/workflow_jobs/{{ awx_workflow_job_id }}/workflow_nodes/"
+        method: GET
+        headers:
+          Authorization: "Bearer {{ lookup('ansible.builtin.env', 'AAP_API_TOKEN') }}"
+          Content-Type: "application/json"
+        return_content: true
+        status_code: 200
+      register: workflow_nodes
+      no_log: true
+
+    - name: Display workflow node details
       ansible.builtin.debug:
         msg:
-          - "Current Job ID: {{ awx_job_id | default('Not provided') }}"
-          - "Current Job Template: {{ awx_job_template_name | default('Not provided') }}"
-          - "Parent Workflow ID: {{ awx_workflow_job_id | default('Not provided') }}"
-          - "Parent Workflow Name: {{ awx_workflow_job_name | default('Not provided') }}"
+          - "Node: {{ item.identifier | default('Unknown') }}"
+          - "Job ID: {{ item.job | default('Not available') }}"
+          - "Job Status: {{ item.summary_fields.job.status | default('Not available') }}"
+          - "Job Template: {{ item.summary_fields.unified_job_template.name | default('Not available') }}"
+      loop: "{{ workflow_nodes.json.results }}"
 
