@@ -96,3 +96,27 @@
       ansible.builtin.set_fact:
         updated_log_content: "{{ (github_log.json.content | b64decode | trim) ~ '\n' ~ (failure_record | trim) ~ '\n' }}"
 
+
+        - name: Upload updated failure log to GitHub
+      ansible.builtin.uri:
+        url: "{{ github_api_url }}"
+        method: PUT
+        headers:
+          Authorization: "Bearer {{ lookup('ansible.builtin.env', 'GITHUB_TOKEN') }}"
+          Accept: "application/vnd.github+json"
+          X-GitHub-Api-Version: "2022-11-28"
+        body_format: json
+        body:
+          message: "Update AAP failure log"
+          content: "{{ updated_log_content | b64encode }}"
+          sha: "{{ github_log.json.sha }}"
+          branch: "{{ github_branch }}"
+        status_code: [200, 201]
+        return_content: true
+      register: github_update
+      no_log: true
+
+    - name: Confirm GitHub log update
+      ansible.builtin.debug:
+        msg: "Failure log successfully updated in GitHub."
+
