@@ -1,0 +1,3 @@
+AAP FAILURE LOG
+========================
+Date | Workflow | Job | Host | Status | Failure Reason
