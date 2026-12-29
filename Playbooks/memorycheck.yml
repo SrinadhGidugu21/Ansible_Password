@@ -1,0 +1,13 @@
+---
+- name: Checking for memory usage
+  hosts: all
+  become: false
+
+  tasks:
+    - name: Checking memory utilization
+      ansible.builtin.command: free -h
+      register: mem_output
+
+    - name: Display memory result
+      ansible.builtlin.debug: 
+        var: mem_output.stdout_lines
