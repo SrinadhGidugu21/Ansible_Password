@@ -40,15 +40,19 @@
       register: failure_events
       no_log: true
 
-    - name: Display actual failure events
+    
+    - name: Display actual failure details
       ansible.builtin.debug:
         msg:
           - "Failed Job ID: {{ failed_job_id }}"
-          - "Event: {{ item.event | default('Unknown') }}"
+          - "Event: {{ item.event }}"
           - "Host: {{ item.event_data.host | default('Unknown') }}"
           - "Task: {{ item.event_data.task | default('Unknown') }}"
-          - "Failure Details: {{ item.event_data.res.msg | default(item.stdout | default('No message available')) }}"
+          - "Failure Reason: {{ item.event_data.res.msg | default('Error message not available') }}"
       loop: "{{ failure_events.json.results }}"
-      when: item.failed | default(false) or item.event in ['runner_on_failed', 'runner_on_unreachable']
+      loop_control:
+        label: "{{ item.event }}"
+      when: item.event in ['runner_on_failed', 'runner_on_unreachable']
+
 
 
