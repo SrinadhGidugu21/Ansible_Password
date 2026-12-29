@@ -1,23 +1,15 @@
 ---
-- name: Record AAP Workflow Failure
+- name: Check AAP Workflow Information
   hosts: localhost
-  gather_facts: true
-
-  vars:
-    github_repo: "SrinadhGidugu21/Ansible_Password"
-    log_file: "failure_logs/failure_log.txt"
+  connection: local
+  gather_facts: false
 
   tasks:
-    - name: Capture failure details
-      ansible.builtin.set_fact:
-        failure_record: >-
-          {{ ansible_date_time.iso8601 }}
-          | Linux_Server_Monitoring
-          | Connectivity_Check
-          | AWS_Server01
-          | FAILED
-          | SSH connection failed
-
-    - name: Display failure record
+    - name: Display AAP execution information
       ansible.builtin.debug:
-        msg: "{{ failure_record }}"
+        msg:
+          - "Current Job ID: {{ awx_job_id | default('Not provided') }}"
+          - "Current Job Template: {{ awx_job_template_name | default('Not provided') }}"
+          - "Parent Workflow ID: {{ awx_workflow_job_id | default('Not provided') }}"
+          - "Parent Workflow Name: {{ awx_workflow_job_name | default('Not provided') }}"
+
