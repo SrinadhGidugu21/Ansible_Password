@@ -1,18 +1,21 @@
 
 ---
-- name: Retrieve Actual Workflow Failure
+- name: Retrieve Actual Workflow Failure and Prepare GitHub Log
   hosts: localhost
   connection: local
   gather_facts: false
 
   vars:
     aap_url: "https://sandbox-aap-gidugusatya-hanumasr-dev.apps.rm2.thpm.p1.openshiftapps.com"
+
     github_repo: "SrinadhGidugu21/Ansible_Password"
     github_branch: "main"
     github_file: "failure_logs/failure_log.txt"
     github_api_url: "https://api.github.com/repos/{{ github_repo }}/contents/{{ github_file }}"
 
   tasks:
+
+    # STEP 1: Retrieve workflow nodes from AAP
     - name: Retrieve workflow nodes
       ansible.builtin.uri:
         url: "{{ aap_url }}/api/controller/v2/workflow_jobs/{{ awx_workflow_job_id }}/workflow_nodes/"
@@ -24,6 +27,7 @@
       register: workflow_nodes
       no_log: true
 
+    # STEP 2: Identify the failed job
     - name: Identify failed job ID
       ansible.builtin.set_fact:
         failed_job_id: >-
@@ -33,6 +37,7 @@
           | map(attribute='summary_fields.job.id')
           | first }}
 
+    # STEP 3: Retrieve events of the failed job
     - name: Retrieve failed job events
       ansible.builtin.uri:
         url: "{{ aap_url }}/api/controller/v2/jobs/{{ failed_job_id }}/job_events/"
@@ -44,22 +49,38 @@
       register: failure_events
       no_log: true
 
+    # STEP 4: Store failure details
+    - name: Store failure details
+      ansible.builtin.set_fact:
+        failed_job_template_name: "{{ workflow_nodes.json.results | selectattr('summary_fields.job.failed', 'defined') | selectattr('summary_fields.job.failed', 'equalto', true) | map(attribute='summary_fields.job.name') | first }}"
+        failed_event: "{{ failure_events.json.results | selectattr('event', 'in', ['runner_on_failed', 'runner_on_unreachable']) | first }}"
+        failure_timestamp: "{{ now(utc=true, fmt='%Y-%m-%d %H:%M:%S') }}"
+
+    # STEP 5: Display actual failure details
     - name: Display actual failure details
       ansible.builtin.debug:
         msg:
           - "Failed Job ID: {{ failed_job_id }}"
-          - "Event: {{ item.event }}"
-          - "Host: {{ item.event_data.host | default('Unknown') }}"
-          - "Task: {{ item.event_data.task | default('Unknown') }}"
-          - "Failure Reason: {{ item.event_data.res.msg | default('Error message not available') }}"
-      loop: "{{ failure_events.json.results }}"
-      loop_control:
-        label: "{{ item.event }}"
-      when: item.event in ['runner_on_failed', 'runner_on_unreachable']
+          - "Job Template: {{ failed_job_template_name }}"
+          - "Host: {{ failed_event.event_data.host | default('Unknown') }}"
+          - "Task: {{ failed_event.event_data.task | default('Unknown') }}"
+          - "Failure Reason: {{ failed_event.event_data.res.msg | default('Error message not available') }}"
 
+    # STEP 6: Build the failure log record
+    - name: Build failure log record
+      ansible.builtin.set_fact:
+        failure_record: >-
+          {{ failure_timestamp }} |
+          {{ awx_workflow_job_name }} |
+          {{ failed_job_template_name }} |
+          {{ failed_event.event_data.host | default('Unknown') }} |
+          FAILED |
+          {{ failed_event.event_data.res.msg | default('Error message not available') | regex_replace('[\r\n]+', ' ') | trim }}
+
+    # STEP 7: Retrieve existing GitHub log
     - name: Retrieve existing GitHub failure log
       ansible.builtin.uri:
-        url: "{{ github_api_url }}"
+        url: "{{ github_api_url }}?ref={{ github_branch }}"
         method: GET
         headers:
           Authorization: "Bearer {{ lookup('ansible.builtin.env', 'GITHUB_TOKEN') }}"
@@ -69,3 +90,9 @@
         status_code: 200
       register: github_log
       no_log: true
+
+    # STEP 8: Append the new record to existing content
+    - name: Append failure record to existing log
+      ansible.builtin.set_fact:
+        updated_log_content: "{{ (github_log.json.content | b64decode | trim) ~ '\n' ~ (failure_record | trim) ~ '\n' }}"
+
