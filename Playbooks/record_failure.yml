@@ -89,7 +89,6 @@
         return_content: true
         status_code: 200
       register: github_log
-      no_log: true
 
     # STEP 8: Append new failure record
     - name: Append failure record to existing log
