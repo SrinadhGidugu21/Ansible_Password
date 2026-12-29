@@ -77,6 +77,11 @@
           FAILED |
           {{ failed_event.event_data.res.msg | default('Error message not available') | regex_replace('[\r\n]+', ' ') | trim }}
 
+    - name: Verify GitHub token injection
+      ansible.builtin.debug:
+        msg: "GitHub token is available in the environment."
+      when: lookup('ansible.builtin.env', 'GITHUB_TOKEN') | length > 0
+      
     # STEP 7: Retrieve existing GitHub log
     - name: Retrieve existing GitHub failure log
       ansible.builtin.uri:
