@@ -44,7 +44,6 @@
       register: failure_events
       no_log: true
 
-    
     - name: Display actual failure details
       ansible.builtin.debug:
         msg:
@@ -58,5 +57,15 @@
         label: "{{ item.event }}"
       when: item.event in ['runner_on_failed', 'runner_on_unreachable']
 
-
-
+    - name: Retrieve existing GitHub failure log
+      ansible.builtin.uri:
+        url: "{{ github_api_url }}"
+        method: GET
+        headers:
+          Authorization: "Bearer {{ lookup('ansible.builtin.env', 'GITHUB_TOKEN') }}"
+          Accept: "application/vnd.github+json"
+          X-GitHub-Api-Version: "2022-11-28"
+        return_content: true
+        status_code: 200
+      register: github_log
+      no_log: true
