@@ -1,0 +1,28 @@
+---
+- name: Test passing variables from AAP Job Template
+  hosts: localhost
+  gather_facts: false
+
+  tasks:
+    - name: Display application name
+      ansible.builtin.debug:
+        msg: "Application Name: {{ app_name }}"
+
+    - name: Display environment
+      ansible.builtin.debug:
+        msg: "Environment: {{ environment }}"
+
+    - name: Display version
+      ansible.builtin.debug:
+        msg: "Application Version: {{ app_version }}"
+
+    - name: Display all received variables
+      ansible.builtin.debug:
+        var: app_name
+
+    - name: Display execution details
+      ansible.builtin.debug:
+        msg: |
+          Application: {{ app_name }}
+          Environment: {{ environment }}
+          Version: {{ app_version }}
